@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ocean">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>420 Fishing Arcade - 100 Games Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* Theme CSS Variables */
+    :root, [data-theme="ocean"] {
+      --bg-main: #061325;
+      --bg-panel: #0b1f3a;
+      --bg-card: #102a4d;
+      --bg-card-hover: #163763;
+      --text-main: #f0f9ff;
+      --text-muted: #93c5fd;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-glow: rgba(56, 189, 248, 0.35);
+      --border-color: rgba(56, 189, 248, 0.2);
+      --badge-bg: rgba(56, 189, 248, 0.15);
+    }
+
+    [data-theme="sunset"] {
+      --bg-main: #1a0f12;
+      --bg-panel: #2a161b;
+      --bg-card: #3a1f24;
+      --bg-card-hover: #4d292f;
+      --text-main: #fffbeb;
+      --text-muted: #fcd34d;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --accent-glow: rgba(245, 158, 11, 0.35);
+      --border-color: rgba(245, 158, 11, 0.25);
+      --badge-bg: rgba(245, 158, 11, 0.15);
+    }
+
+    [data-theme="emerald"] {
+      --bg-main: #041c18;
+      --bg-panel: #072b25;
+      --bg-card: #0c3d35;
+      --bg-card-hover: #115247;
+      --text-main: #ecfdf5;
+      --text-muted: #6ee7b7;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --accent-glow: rgba(16, 185, 129, 0.35);
+      --border-color: rgba(16, 185, 129, 0.25);
+      --badge-bg: rgba(16, 185, 129, 0.15);
+    }
+
+    [data-theme="neon"] {
+      --bg-main: #090314;
+      --bg-panel: #130728;
+      --bg-card: #1e0b3e;
+      --bg-card-hover: #2b1057;
+      --text-main: #fdf4ff;
+      --text-muted: #f0abfc;
+      --accent: #e879f9;
+      --accent-hover: #d946ef;
+      --accent-glow: rgba(232, 121, 249, 0.45);
+      --border-color: rgba(232, 121, 249, 0.3);
+      --badge-bg: rgba(232, 121, 249, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-main); }
+    ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; opacity: 0.5; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent-hover); }
+
+    /* Dynamic Theme Utility Classes */
+    .t-panel { background-color: var(--bg-panel); border-color: var(--border-color); }
+    .t-card { background-color: var(--bg-card); border-color: var(--border-color); }
+    .t-card:hover { background-color: var(--bg-card-hover); box-shadow: 0 10px 25px -5px var(--accent-glow); }
+    .t-text-muted { color: var(--text-muted); }
+    .t-accent { color: var(--accent); }
+    .t-bg-accent { background-color: var(--accent); color: #050a14; }
+    .t-bg-accent:hover { background-color: var(--accent-hover); }
+    .t-badge { background-color: var(--badge-bg); color: var(--accent); border: 1px solid var(--border-color); }
+    .t-border { border-color: var(--border-color); }
+
+    /* Game Canvas styling */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+      border-radius: 0.75rem;
+    }
+
+    /* Animations */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .animate-float { animation: floatSlow 3s ease-in-out infinite; }
+    
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+
+    .nav-active {
+      background-color: var(--badge-bg);
+      color: var(--accent);
+      border-left: 3px solid var(--accent);
+    }
+
+    .game-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    .game-card:hover {
+      transform: translateY(-3px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="t-panel border-b sticky top-0 z-30 backdrop-blur-md bg-opacity-95">
+    <div class="max-w-full mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <!-- Left: Mobile Menu + Logo -->
+      <div class="flex items-center gap-3">
+        <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg t-card border" aria-label="Toggle Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <div class="flex items-center gap-2 cursor-pointer" onclick="selectView('all')">
+          <div class="w-9 h-9 rounded-xl t-bg-accent flex items-center justify-center font-black text-lg shadow-lg">
+            420
+          </div>
+          <div class="hidden sm:block">
+            <h1 class="font-extrabold text-base leading-tight tracking-tight">420 Fishing Arcade</h1>
+            <p class="text-[11px] t-text-muted font-medium">100 Playable Games Hub</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Search Bar -->
+      <div class="flex-1 max-w-md mx-2">
+        <div class="relative">
+          <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 t-text-muted pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input id="searchInput" type="text" placeholder="Search 100 fishing games..." 
+            class="w-full pl-9 pr-4 py-2 rounded-xl text-sm bg-black/25 border t-border focus:outline-none focus:ring-2 focus:ring-sky-400/50 placeholder:text-slate-400">
+        </div>
+      </div>
+
+      <!-- Right: Coins, Shop, Theme Switcher -->
+      <div class="flex items-center gap-2">
+        <button id="shopBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl t-card border text-sm font-bold hover:scale-105 transition">
+          <span class="text-amber-400">🪙</span>
+          <span id="coinBalance">0</span>
+          <span class="hidden md:inline text-xs t-text-muted ml-1">Upgrades</span>
+        </button>
+
+        <select id="themeSelector" aria-label="Theme Switcher"
+          class="px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold t-card border focus:outline-none cursor-pointer">
+          <option value="ocean">Ocean Dark</option>
+          <option value="sunset">Sunset Gold</option>
+          <option value="emerald">Emerald Reef</option>
+          <option value="neon">Neon Cyber</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex relative overflow-hidden">
+    
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden backdrop-blur-sm"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="t-panel border-r w-64 flex-shrink-0 fixed lg:static inset-y-0 left-0 z-40 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col pt-16 lg:pt-0">
+      <div class="p-4 flex-1 overflow-y-auto space-y-6">
+        <!-- Main Links -->
+        <div>
+          <p class="text-[11px] uppercase tracking-wider font-bold t-text-muted px-3 mb-2">Arcade Hub</p>
+          <nav id="mainNav" class="space-y-1">
+            <button data-view="all" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-semibold transition hover:bg-white/5 nav-active">
+              <span class="flex items-center gap-2.5"><span>🎮</span> All 100 Games</span>
+              <span class="text-xs px-1.5 py-0.5 rounded bg-white/10">100</span>
+            </button>
+            <button data-view="favorites" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-semibold transition hover:bg-white/5">
+              <span class="flex items-center gap-2.5"><span>⭐</span> Favorites</span>
+              <span id="favCount" class="text-xs px-1.5 py-0.5 rounded bg-white/10">0</span>
+            </button>
+            <button data-view="leaderboard" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-semibold transition hover:bg-white/5">
+              <span class="flex items-center gap-2.5"><span>🏆</span> Leaderboard</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Categories -->
+        <div>
+          <p class="text-[11px] uppercase tracking-wider font-bold t-text-muted px-3 mb-2">Categories</p>
+          <nav id="categoryNav" class="space-y-1"></nav>
+        </div>
+      </div>
+
+      <!-- Bottom Quick Stats -->
+      <div class="p-4 border-t t-border text-xs t-text-muted space-y-1.5">
+        <div class="flex justify-between">
+          <span>Games Played:</span>
+          <span id="statPlayed" class="font-bold text-white">0 / 100</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Total High Score:</span>
+          <span id="statTotalScore" class="font-bold text-amber-400">0</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto p-4 sm:p-6">
+      <!-- Dynamic Header Banner -->
+      <div id="viewBanner" class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h2 id="viewTitle" class="text-2xl sm:text-3xl font-black tracking-tight">All 100 Fishing Games</h2>
+          <p id="viewSubtitle" class="text-sm t-text-muted mt-1">Click any game card to launch the live HTML5 Canvas fishing engine.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="randomGameBtn" class="px-4 py-2 rounded-xl t-bg-accent font-bold text-sm shadow-lg hover:scale-105 transition flex items-center gap-2">
+            <span>🎲</span> Play Random
+          </button>
+        </div>
+      </div>
+
+      <!-- Games Grid Container -->
+      <div id="gamesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4"></div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden text-center py-20">
+        <div class="text-5xl mb-3">🎣</div>
+        <h3 class="text-lg font-bold">No games found</h3>
+        <p class="text-sm t-text-muted mt-1">Try clearing your search or switching categories.</p>
+      </div>
+
+      <!-- Leaderboard View -->
+      <div id="leaderboardView" class="hidden space-y-6">
+        <div class="t-card border rounded-2xl p-6">
+          <h3 class="text-xl font-bold mb-4 flex items-center gap-2">🏆 Your Top High Scores</h3>
+          <div id="leaderboardList" class="divide-y divide-white/10"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Rod Upgrade Shop Modal -->
+  <div id="shopModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="t-panel border rounded-2xl max-w-md w-full p-6 shadow-2xl animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-xl font-black flex items-center gap-2">🛒 Tackle & Rod Shop</h3>
+          <p class="text-xs t-text-muted">Upgrades apply across all 100 games!</p>
+        </div>
+        <button id="closeShopBtn" class="p-2 rounded-lg hover:bg-white/10 text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="flex items-center justify-between p-3 rounded-xl bg-black/30 border t-border mb-4">
+        <span class="text-sm font-semibold">Available Coins</span>
+        <span class="text-lg font-black text-amber-400">🪙 <span id="shopCoins">0</span></span>
+      </div>
+
+      <div id="upgradeItems" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Playable Game Modal / Arcade Engine -->
+  <div id="gameModal" class="fixed inset-0 z-50 hidden flex-col bg-black/90 backdrop-blur-md">
+    <!-- Game HUD Header -->
+    <div class="t-panel border-b px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <button id="exitGameBtn" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-bold transition flex items-center gap-1.5">
+          <span>←</span> Back
+        </button>
+        <div>
+          <h3 id="gameHudTitle" class="font-extrabold text-sm sm:text-base leading-tight">Game Title</h3>
+          <div class="flex items-center gap-2 text-[11px] t-text-muted">
+            <span id="gameHudCategory">Category</span>
+            <span>•</span>
+            <span id="gameHudTarget">Target: Fish</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Score / Timer / Combo / Coins -->
+      <div class="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm font-bold">
+        <div class="bg-black/30 px-3 py-1 rounded-lg border t-border">
+          <span class="t-text-muted mr-1">SCORE</span>
+          <span id="hudScore" class="text-white">0</span>
+        </div>
+        <div class="bg-black/30 px-3 py-1 rounded-lg border t-border">
+          <span class="t-text-muted mr-1">TIME</span>
+          <span id="hudTimer" class="text-amber-400">60s</span>
+        </div>
+        <div id="hudComboWrap" class="hidden bg-fuchsia-500/20 border border-fuchsia-400/50 px-2.5 py-1 rounded-lg text-fuchsia-300">
+          x<span id="hudCombo">1</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Canvas Area -->
+    <div class="flex-1 relative p-2 sm:p-4 flex items-center justify-center overflow-hidden">
+      <div class="w-full h-full max-w-5xl max-h-[78vh] relative rounded-xl overflow-hidden shadow-2xl border t-border">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Controls Hint Overlay -->
+        <div id="gameControlsHint" class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-black/60 backdrop-blur-sm px-4 py-1.5 rounded-full text-xs font-semibold text-white/90 pointer-events-none border border-white/10">
+          Click / Tap or Press <kbd class="px-1.5 py-0.5 bg-white/20 rounded text-[10px]">SPACE</kbd> to Cast & Reel
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="gameOverOverlay" class="hidden absolute inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="t-panel border rounded-2xl max-w-sm w-full p-6 text-center shadow-2xl animate-pop">
+            <div class="text-5xl mb-2">🏁</div>
+            <h3 class="text-2xl font-black mb-1">Time's Up!</h3>
+            <p id="goNewRecord" class="hidden text-xs font-bold text-amber-400 mb-3">✨ NEW HIGH SCORE! ✨</p>
+            
+            <div class="grid grid-cols-2 gap-3 my-4 text-sm">
+              <div class="bg-black/30 p-3 rounded-xl border t-border">
+                <div class="text-[11px] t-text-muted">Score</div>
+                <div id="goScore" class="text-xl font-black text-white">0</div>
+              </div>
+              <div class="bg-black/30 p-3 rounded-xl border t-border">
+                <div class="text-[11px] t-text-muted">Coins Earned</div>
+                <div id="goCoins" class="text-xl font-black text-amber-400">+0</div>
+              </div>
+            </div>
+
+            <div class="flex gap-2">
+              <button id="goBackBtn" class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-sm transition">
+                Hub
+              </button>
+              <button id="goReplayBtn" class="flex-1 py-2.5 rounded-xl t-bg-accent font-bold text-sm shadow-lg transition">
+                Play Again
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-[60] hidden px-4 py-2.5 rounded-xl t-panel border shadow-xl text-sm font-semibold animate-pop"></div>
+
+  <script>
+    // =========================================================================
+    // 1. DATA & 100 UNIQUE GAMES GENERATOR
+    // =========================================================================
+    const CATEGORIES = [
+      { id: 'Ocean', icon: '🌊', waterTop: '#0284c7', waterBot: '#082f49', skyTop: '#38bdf8', skyBot: '#bae6fd', weather: 'sun' },
+      { id: 'River', icon: '🏞️', waterTop: '#0d9488', waterBot: '#042f2e', skyTop: '#6ee7b7', skyBot: '#fef3c7', weather: 'sun' },
+      { id: 'Ice', icon: '❄️', waterTop: '#0ea5e9', waterBot: '#0c4a6e', skyTop: '#cbd5e1', skyBot: '#f1f5f9', weather: 'snow' },
+      { id: 'Night', icon: '🌙', waterTop: '#1e1b4b', waterBot: '#020617', skyTop: '#0f172a', skyBot: '#312e81', weather: 'night' },
+      { id: 'Arcade', icon: '🕹️', waterTop: '#7e22ce', waterBot: '#1e1b4b', skyTop: '#f43f5e', skyBot: '#a855f7', weather: 'rain' },
+      { id: 'Boss', icon: '👑', waterTop: '#991b1b', waterBot: '#1c1917', skyTop: '#450a0a', skyBot: '#b91c1c', weather: 'rain' },
+      { id: 'Deep Sea', icon: '🐙', waterTop: '#0f172a', waterBot: '#020617', skyTop: '#020617', skyBot: '#0f172a', weather: 'night' },
+      { id: 'Retro', icon: '👾', waterTop: '#065f46', waterBot: '#022c22', skyTop: '#064e3b', skyBot: '#10b981', weather: 'sun' },
+      { id: 'Chill', icon: '🌴', waterTop: '#06b6d4', waterBot: '#155e75', skyTop: '#fdba74', skyBot: '#fef08a', weather: 'sun' },
+      { id: 'Pro', icon: '🏅', waterTop: '#1d4ed8', waterBot: '#0f172a', skyTop: '#1e3a8a', skyBot: '#60a5fa', weather: 'rain' }
+    ];
+
+    const ADJECTIVES = [
+      'Golden', 'Midnight', 'Crystal', 'Furious', 'Turbo', 'Arctic', 'Emerald', 'Shadow', 'Mega', 'Silent',
+      'Neon', 'Royal', 'Coral', 'Thunder', 'Savage', 'Mystic', 'Frozen', 'Solar', 'Abyssal', 'Hyper'
+    ];
+    const NOUNS = [
+      'Tuna', 'Marlin', 'Salmon', 'Shark', 'Koi', 'Bass', 'Pike', 'Leviathan', 'Kraken', 'Swordfish',
+      'Manta', 'Barracuda', 'Carp', 'Trout', 'Piranha', 'Angler', 'Goliath', 'Snapper', 'Megalodon', 'Dragonfish'
+    ];
+    const MODES = ['Derby', 'Rush', 'Frenzy', 'Hunt', 'Master', 'Strike', 'Quest', 'Clash', 'Saga', 'Pro'];
+    const DIFFICULTIES = ['Easy', 'Medium', 'Hard', 'Extreme'];
+
+    // Generate exactly 100 unique fishing games
+    const GAMES = [];
+    let gameId = 1;
+    CATEGORIES.forEach((cat, catIdx) => {
+      for (let i = 0; i < 10; i++) {
+        const adj = ADJECTIVES[(catIdx * 3 + i * 2) % ADJECTIVES.length];
+        const noun = NOUNS[(catIdx * 2 + i * 3) % NOUNS.length];
+        const mode = MODES[(i + catIdx) % MODES.length];
+        const difficulty = DIFFICULTIES[Math.min(3, Math.floor((i + (catIdx === 5 || catIdx === 9 ? 1 : 0)) / 3))];
+        const speedMult = 1 + (i * 0.08) + (difficulty === 'Extreme' ? 0.35 : difficulty === 'Hard' ? 0.2 : 0);
+        const timerSec = cat.id === 'Chill' ? 75 : cat.id === 'Boss' ? 50 : 60;
+
+        GAMES.push({
+          id: gameId,
+          title: `${adj} ${noun} ${mode}`,
+          category: cat.id,
+          icon: cat.icon,
+          difficulty,
+          targetFish: `${adj} ${noun}`,
+          waterTop: cat.waterTop,
+          waterBot: cat.waterBot,
+          skyTop: cat.skyTop,
+          skyBot: cat.skyBot,
+          weather: cat.weather,
+          speedMult: Number(speedMult.toFixed(2)),
+          timerSec,
+          isBoss: cat.id === 'Boss'
+        });
+        gameId++;
+      }
+    });
+
+    // =========================================================================
+    // 2. PERSISTENT STATE (LocalStorage)
+    // =========================================================================
+    const STORAGE_KEY = '420_fishing_arcade_state_v1';
+    let state = {
+      coins: 0,
+      highScores: {}, // { gameId: score }
+      favorites: [],  // [gameId]
+      upgrades: {
+        lineLength: 0, // max 5
+        reelSpeed: 0,  // max 5
+        luckBonus: 0   // max 5
+      },
+      theme: 'ocean'
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed, upgrades: { ...state.upgrades, ...(parsed.upgrades || {}) } };
+        }
+      } catch (e) {
+        console.warn('Could not load state', e);
+      }
+      applyTheme(state.theme);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save state', e);
+      }
+    }
+
+    function applyTheme(theme) {
+      state.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      const sel = document.getElementById('themeSelector');
+      if (sel) sel.value = theme;
+      saveState();
+    }
+
+    // Upgrade definitions
+    const UPGRADE_DEFS = [
+      { key: 'lineLength', name: 'Carbon Line Length', desc: 'Cast deeper to reach rare abyssal fish', baseCost: 50, max: 5 },
+      { key: 'reelSpeed', name: 'Turbo Reel Motor', desc: 'Reel in fish faster for huge combos', baseCost: 60, max: 5 },
+      { key: 'luckBonus', name: 'Golden Lure Charm', desc: '+20% bonus points & coins per catch', baseCost: 80, max: 5 }
+    ];
+
+    // =========================================================================
+    // 3. UI RENDERING & NAVIGATION
+    // =========================================================================
+    let currentView = 'all';
+    let searchQuery = '';
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function updateStatsUI() {
+      document.getElementById('coinBalance').textContent = state.coins.toLocaleString();
+      document.getElementById('shopCoins').textContent = state.coins.toLocaleString();
+      document.getElementById('favCount').textContent = state.favorites.length;
+
+      const playedCount = Object.keys(state.highScores).length;
+      const totalScore = Object.values(state.highScores).reduce((a, b) => a + b, 0);
+      document.getElementById('statPlayed').textContent = `${playedCount} / 100`;
+      document.getElementById('statTotalScore').textContent = totalScore.toLocaleString();
+    }
+
+    function renderCategoryNav() {
+      const container = document.getElementById('categoryNav');
+      container.innerHTML = CATEGORIES.map(cat => `
+        <button data-view="${cat.id}" class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition hover:bg-white/5 ${currentView === cat.id ? 'nav-active' : ''}">
+          <span class="flex items-center gap-2.5"><span>${cat.icon}</span> ${cat.id}</span>
+          <span class="text-[11px] t-text-muted">10</span>
+        </button>
+      `).join('');
+      bindNavButtons();
+    }
+
+    function bindNavButtons() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.onclick = () => {
+          selectView(btn.dataset.view);
+          closeMobileSidebar();
+        };
+      });
+    }
+
+    function selectView(view) {
+      currentView = view;
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('nav-active', b.dataset.view === view);
+      });
+
+      const titleEl = document.getElementById('viewTitle');
+      const subEl = document.getElementById('viewSubtitle');
+      const grid = document.getElementById('gamesGrid');
+      const lbView = document.getElementById('leaderboardView');
+
+      if (view === 'leaderboard') {
+        titleEl.textContent = 'Arcade Leaderboard';
+        subEl.textContent = 'Your personal best catches across all 100 fishing games.';
+        grid.classList.add('hidden');
+        document.getElementById('emptyState').classList.add('hidden');
+        lbView.classList.remove('hidden');
+        renderLeaderboard();
+        return;
+      }
+
+      lbView.classList.add('hidden');
+      grid.classList.remove('hidden');
+
+      if (view === 'all') {
+        titleEl.textContent = 'All 100 Fishing Games';
+        subEl.textContent = 'Click any game card to launch the live HTML5 Canvas fishing engine.';
+      } else if (view === 'favorites') {
+        titleEl.textContent = 'Your Favorite Games';
+        subEl.textContent = 'Quick access to your starred fishing challenges.';
+      } else {
+        const cat = CATEGORIES.find(c => c.id === view);
+        titleEl.textContent = `${cat ? cat.icon : ''} ${view} Fishing Games`;
+        subEl.textContent = `10 curated ${view.toLowerCase()} challenges ready to play.`;
+      }
+
+      renderGamesGrid();
+    }
+
+    function getFilteredGames() {
+      return GAMES.filter(g => {
+        if (currentView === 'favorites' && !state.favorites.includes(g.id)) return false;
+        if (currentView !== 'all' && currentView !== 'favorites' && g.category !== currentView) return false;
+        if (searchQuery) {
+          const q = searchQuery.toLowerCase();
+          return g.title.toLowerCase().includes(q) || g.category.toLowerCase().includes(q) || String(g.id).includes(q) || g.targetFish.toLowerCase().includes(q);
+        }
+        return true;
+      });
+    }
+
+    function renderGamesGrid() {
+      const grid = document.getElementById('gamesGrid');
+      const empty = document.getElementById('emptyState');
+      const list = getFilteredGames();
+
+      if (list.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = list.map(g => {
+        const isFav = state.favorites.includes(g.id);
+        const hs = state.highScores[g.id] || 0;
+        const diffColor = g.difficulty === 'Easy' ? 'text-emerald-300' : g.difficulty === 'Medium' ? 'text-sky-300' : g.difficulty === 'Hard' ? 'text-amber-300' : 'text-rose-400';
+
+        return `
+          <div class="game-card t-card border rounded-2xl overflow-hidden flex flex-col cursor-pointer group" onclick="launchGame(${g.id})">
+            <!-- Water Preview Header -->
+            <div class="h-24 relative p-3 flex flex-col justify-between" style="background: linear-gradient(180deg, ${g.skyTop} 0%, ${g.waterTop} 50%, ${g.waterBot} 100%);">
+              <div class="flex items-start justify-between">
+                <span class="px-2 py-0.5 rounded-md bg-black/50 backdrop-blur-sm text-[11px] font-bold text-white">#${g.id}</span>
+                <button class="p-1.5 rounded-lg bg-black/40 hover:bg-black/70 text-sm transition" 
+                  onclick="event.stopPropagation(); toggleFavorite(${g.id})" aria-label="Toggle Favorite">
+                  ${isFav ? '⭐' : '☆'}
+                </button>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-2xl drop-shadow-md group-hover:scale-110 transition">${g.icon}</span>
+                <span class="px-2 py-0.5 rounded-md bg-black/50 backdrop-blur-sm text-[10px] font-bold ${diffColor}">${g.difficulty}</span>
+              </div>
+            </div>
+
+            <!-- Card Body -->
+            <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-sm leading-snug group-hover:text-white transition truncate">${g.title}</h3>
+                <p class="text-[11px] t-text-muted truncate mt-0.5">Target: ${g.targetFish}</p>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-white/10 text-[11px]">
+                <span class="t-badge px-2 py-0.5 rounded-md font-semibold">${g.category}</span>
+                <span class="font-bold ${hs > 0 ? 'text-amber-400' : 't-text-muted'}">${hs > 0 ? `Best: ${hs}` : 'Play'}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleFavorite(id) {
+      const idx = state.favorites.indexOf(id);
+      if (idx === -1) {
+        state.favorites.push(id);
+        showToast('Added to Favorites ⭐');
+      } else {
+        state.favorites.splice(idx, 1);
+        showToast('Removed from Favorites');
+      }
+      saveState();
+      updateStatsUI();
+      renderGamesGrid();
+    }
+
+    function renderLeaderboard() {
+      const container = document.getElementById('leaderboardList');
+      const entries = Object.entries(state.highScores)
+        .map(([id, score]) => ({ game: GAMES.find(g => g.id === Number(id)), score }))
+        .filter(e => e.game)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 20);
+
+      if (entries.length === 0) {
+        container.innerHTML = `<div class="py-8 text-center text-sm t-text-muted">No scores yet. Play any fishing game to claim the top spot!</div>`;
+        return;
+      }
+
+      container.innerHTML = entries.map((e, i) => `
+        <div class="py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center text-xs font-black ${i < 3 ? 'text-amber-400' : ''}">${i + 1}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-sm truncate">#${e.game.id} ${e.game.title}</div>
+              <div class="text-[11px] t-text-muted">${e.game.category} • ${e.game.difficulty}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="font-black text-amber-400">${e.score.toLocaleString()}</span>
+            <button onclick="launchGame(${e.game.id})" class="px-2.5 py-1 rounded-lg t-badge text-xs font-bold hover:opacity-80">Play</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderShop() {
+      const container = document.getElementById('upgradeItems');
+      container.innerHTML = UPGRADE_DEFS.map(u => {
+        const lvl = state.upgrades[u.key] || 0;
+        const cost = u.baseCost * (lvl + 1);
+        const maxed = lvl >= u.max;
+        const canAfford = state.coins >= cost;
+
+        return `
+          <div class="t-card border rounded-xl p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="font-bold text-sm">${u.name} <span class="text-xs t-accent">Lv.${lvl}/${u.max}</span></div>
+              <div class="text-[11px] t-text-muted">${u.desc}</div>
+            </div>
+            <button ${maxed || !canAfford ? 'disabled' : ''} onclick="buyUpgrade('${u.key}', ${cost})"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${maxed ? 'bg-emerald-500/20 text-emerald-300 cursor-default' : canAfford ? 't-bg-accent hover:scale-105' : 'bg-white/10 text-white/40 cursor-not-allowed'}">
+              ${maxed ? 'MAXED' : `🪙 ${cost}`}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function buyUpgrade(key, cost) {
+      if (state.coins < cost) return;
+      state.coins -= cost;
+      state.upgrades[key] = (state.upgrades[key] || 0) + 1;
+      saveState();
+      updateStatsUI();
+      renderShop();
+      showToast('Upgrade purchased! 🎣');
+    }
+
+    // Mobile sidebar helpers
+    function openMobileSidebar() {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebarOverlay').classList.remove('hidden');
+    }
+    function closeMobileSidebar() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarOverlay').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 4. PLAYABLE HTML5 CANVAS FISHING GAME ENGINE
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let activeGame = null;
+    let animId = null;
+    let timerInterval = null;
+
+    let engine = {
+      w: 800, h: 500,
+      surfaceY: 140,
+      score: 0,
+      timeLeft: 60,
+      combo: 0,
+      shake: 0,
+      boatX: 400,
+      hook: { x: 400, y: 140, state: 'idle', vx: 0, vy: 0, angle: Math.PI / 2, caught: null },
+      fishes: [],
+      particles: [],
+      popups: [],
+      weatherDrops: [],
+      bubbles: [],
+      lastTime: 0,
+      pointerDown: false
+    };
+
+    function resizeCanvas() {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      canvas.width = parent.clientWidth;
+      canvas.height = parent.clientHeight;
+      engine.w = canvas.width;
+      engine.h = canvas.height;
+      engine.surfaceY = Math.round(engine.h * 0.28);
+      engine.boatX = engine.w * 0.5;
+      if (engine.hook.state === 'idle') {
+        engine.hook.x = engine.boatX;
+        engine.hook.y = engine.surfaceY - 25;
+      }
+    }
+
+    function launchGame(gameId) {
+      const g = GAMES.find(item => item.id === gameId);
+      if (!g) return;
+      activeGame = g;
+
+      document.getElementById('gameModal').classList.remove('hidden');
+      document.getElementById('gameModal').classList.add('flex');
+      document.getElementById('gameOverOverlay').classList.add('hidden');
+      document.getElementById('gameHudTitle').textContent = `#${g.id} ${g.title}`;
+      document.getElementById('gameHudCategory').textContent = `${g.icon} ${g.category}`;
+      document.getElementById('gameHudTarget').textContent = `Target: ${g.targetFish}`;
+
+      resizeCanvas();
+      initEngineState(g);
+      startGameLoop();
+    }
+
+    function initEngineState(g) {
+      engine.score = 0;
+      engine.timeLeft = g.timerSec;
+      engine.combo = 0;
+      engine.shake = 0;
+      engine.hook = { x: engine.boatX, y: engine.surfaceY - 25, state: 'idle', vx: 0, vy: 0, caught: null };
+      engine.fishes = [];
+      engine.particles = [];
+      engine.popups = [];
+      engine.bubbles = [];
+
+      // Weather particles
+      engine.weatherDrops = [];
+      const dropCount = g.weather === 'rain' ? 45 : g.weather === 'snow' ? 35 : g.weather === 'night' ? 28 : 0;
+      for (let i = 0; i < dropCount; i++) {
+        engine.weatherDrops.push({
+          x: Math.random() * engine.w,
+          y: Math.random() * (g.weather === 'night' ? engine.surfaceY : engine.h),
+          r: Math.random() * 2 + 1,
+          speed: g.weather === 'rain' ? 6 + Math.random() * 4 : 0.8 + Math.random() * 1.2
+        });
+      }
+
+      // Spawn initial fish
+      const fishCount = g.isBoss ? 7 : 10;
+      for (let i = 0; i < fishCount; i++) spawnFish(true);
+
+      updateGameHUD();
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        engine.timeLeft--;
+        updateGameHUD();
+        if (engine.timeLeft <= 0) endGame();
+      }, 1000);
+    }
+
+    function spawnFish(randomX = false) {
+      if (!activeGame) return;
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      const isBossFish = activeGame.isBoss && Math.random() < 0.35;
+      const size = isBossFish ? 34 + Math.random() * 16 : 14 + Math.random() * 18;
+      const depthMin = engine.surfaceY + 40;
+      const depthMax = Math.max(depthMin + 40, engine.h - 35);
+      const y = depthMin + Math.random() * (depthMax - depthMin);
+      const baseSpeed = (0.9 + Math.random() * 1.4) * activeGame.speedMult;
+      const palettes = ['#f97316', '#facc15', '#38bdf8', '#a855f7', '#fb7185', '#34d399'];
+      const color = isBossFish ? '#ef4444' : palettes[Math.floor(Math.random() * palettes.length)];
+      const points = Math.round((size * 2 + (isBossFish ? 120 : 10)) * (1 + state.upgrades.luckBonus * 0.2));
+
+      engine.fishes.push({
+        x: randomX ? Math.random() * engine.w : (dir === 1 ? -60 : engine.w + 60),
+        y,
+        dir,
+        size,
+        speed: baseSpeed * dir,
+        color,
+        points,
+        isBoss: isBossFish,
+        wobble: Math.random() * Math.PI * 2
+      });
+    }
+
+    function castLine(targetX) {
+      if (!activeGame || engine.timeLeft <= 0) return;
+      if (engine.hook.state === 'idle') {
+        const clampedX = Math.max(40, Math.min(engine.w - 40, targetX));
+        const dx = clampedX - engine.boatX;
+        const dy = Math.max(80, engine.h - engine.surfaceY);
+        const len = Math.hypot(dx, dy);
+        const castSpeed = 7.5 + state.upgrades.lineLength * 0.9;
+        engine.hook.vx = (dx / len) * castSpeed;
+        engine.hook.vy = (dy / len) * castSpeed;
+        engine.hook.state = 'casting';
+        spawnSplash(engine.boatX, engine.surfaceY, '#e0f2fe', 6);
+      } else if (engine.hook.state === 'casting') {
+        // Trigger reel early
+        engine.hook.state = 'reeling';
+      }
+    }
+
+    function spawnSplash(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        engine.particles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 5,
+          vy: -Math.random() * 4 - 1,
+          life: 1,
+          r: Math.random() * 3 + 1.5,
+          color
+        });
+      }
+    }
+
+    function addPopup(x, y, text, color = '#facc15') {
+      engine.popups.push({ x, y, text, color, life: 1 });
+    }
+
+    function updateGameHUD() {
+      document.getElementById('hudScore').textContent = engine.score.toLocaleString();
+      document.getElementById('hudTimer').textContent = `${Math.max(0, engine.timeLeft)}s`;
+      const comboWrap = document.getElementById('hudComboWrap');
+      if (engine.combo >= 2) {
+        comboWrap.classList.remove('hidden');
+        document.getElementById('hudCombo').textContent = Math.min(5, engine.combo);
+      } else {
+        comboWrap.classList.add('hidden');
+      }
+    }
+
+    function startGameLoop() {
+      cancelAnimationFrame(animId);
+      engine.lastTime = performance.now();
+      const loop = (now) => {
+        const dt = Math.min(32, now - engine.lastTime) / 16.67;
+        engine.lastTime = now;
+        updateEngine(dt);
+        drawEngine();
+        animId = requestAnimationFrame(loop);
+      };
+      animId = requestAnimationFrame(loop);
+    }
+
+    function updateEngine(dt) {
+      if (!activeGame) return;
+
+      // Screen shake decay
+      if (engine.shake > 0) engine.shake = Math.max(0, engine.shake - 0.5 * dt);
+
+      // Update Weather
+      engine.weatherDrops.forEach(d => {
+        if (activeGame.weather === 'rain') {
+          d.y += d.speed * dt;
+          d.x -= 1.2 * dt;
+          if (d.y > engine.h) { d.y = -10; d.x = Math.random() * (engine.w + 100); }
+        } else if (activeGame.weather === 'snow') {
+          d.y += d.speed * dt;
+          d.x += Math.sin(d.y * 0.03) * 0.6 * dt;
+          if (d.y > engine.h) { d.y = -10; d.x = Math.random() * engine.w; }
+        }
+      });
+
+      // Ambient bubbles
+      if (Math.random() < 0.06) {
+        engine.bubbles.push({
+          x: Math.random() * engine.w,
+          y: engine.h + 10,
+          r: Math.random() * 3 + 1.5,
+          speed: 0.7 + Math.random() * 1
+        });
+      }
+      engine.bubbles = engine.bubbles.filter(b => {
+        b.y -= b.speed * dt;
+        return b.y > engine.surfaceY;
+      });
+
+      // Update Hook
+      const maxLineDepth = engine.h * (0.68 + state.upgrades.lineLength * 0.06);
+      if (engine.hook.state === 'casting') {
+        engine.hook.x += engine.hook.vx * dt;
+        engine.hook.y += engine.hook.vy * dt;
+
+        // Bounds check
+        if (engine.hook.x < 20 || engine.hook.x > engine.w - 20 || engine.hook.y > maxLineDepth || engine.hook.y > engine.h - 20) {
+          engine.hook.state = 'reeling';
+          engine.combo = 0; // missed
+        }
+
+        // Check fish collision
+        for (let i = 0; i < engine.fishes.length; i++) {
+          const f = engine.fishes[i];
+          const dist = Math.hypot(engine.hook.x - f.x, engine.hook.y - f.y);
+          if (dist < f.size + 10) {
+            engine.hook.caught = f;
+            engine.fishes.splice(i, 1);
+            engine.hook.state = 'reeling';
+            engine.shake = f.isBoss ? 10 : 4;
+            spawnSplash(f.x, f.y, '#bae6fd', 10);
+            break;
+          }
+        }
+      } else if (engine.hook.state === 'reeling') {
+        const dx = engine.boatX - engine.hook.x;
+        const dy = (engine.surfaceY - 25) - engine.hook.y;
+        const dist = Math.hypot(dx, dy);
+        const reelSpeed = (7.5 + state.upgrades.reelSpeed * 1.4) * (engine.hook.caught && engine.hook.caught.isBoss ? 0.75 : 1);
+
+        if (dist < reelSpeed + 4) {
+          if (engine.hook.caught) {
+            engine.combo++;
+            const mult = Math.min(5, engine.combo);
+            const pts = engine.hook.caught.points * mult;
+            engine.score += pts;
+            addPopup(engine.boatX, engine.surfaceY - 35, `+${pts}${mult > 1 ? ` (x${mult})` : ''}`, engine.hook.caught.isBoss ? '#fb7185' : '#facc15');
+            spawnSplash(engine.boatX, engine.surfaceY, '#ffffff', 12);
+            engine.hook.caught = null;
+            spawnFish(false);
+            updateGameHUD();
+          }
+          engine.hook.x = engine.boatX;
+          engine.hook.y = engine.surfaceY - 25;
+          engine.hook.state = 'idle';
+        } else {
+          engine.hook.x += (dx / dist) * reelSpeed * dt;
+          engine.hook.y += (dy / dist) * reelSpeed * dt;
+          if (engine.hook.caught) {
+            engine.hook.caught.x = engine.hook.x;
+            engine.hook.caught.y = engine.hook.y;
+          }
+        }
+      }
+
+      // Update Fishes
+      engine.fishes.forEach(f => {
+        f.x += f.speed * dt;
+        f.wobble += 0.1 * dt;
+        f.y += Math.sin(f.wobble) * 0.4 * dt;
+        if (f.dir === 1 && f.x > engine.w + 70) f.x = -60;
+        if (f.dir === -1 && f.x < -70) f.x = engine.w + 60;
+      });
+
+      // Update Particles
+      engine.particles = engine.particles.filter(p => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 0.2 * dt;
+        p.life -= 0.035 * dt;
+        return p.life > 0;
+      });
+
+      // Update Popups
+      engine.popups = engine.popups.filter(p => {
+        p.y -= 1.2 * dt;
+        p.life -= 0.022 * dt;
+        return p.life > 0;
+      });
+    }
+
+    function drawEngine() {
+      if (!activeGame) return;
+      ctx.save();
+      if (engine.shake > 0) {
+        ctx.translate((Math.random() - 0.5) * engine.shake, (Math.random() - 0.5) * engine.shake);
+      }
+
+      // Sky gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, engine.surfaceY);
+      skyGrad.addColorStop(0, activeGame.skyTop);
+      skyGrad.addColorStop(1, activeGame.skyBot);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, engine.w, engine.surfaceY);
+
+      // Sun / Moon
+      ctx.beginPath();
+      ctx.arc(engine.w * 0.82, engine.surfaceY * 0.38, activeGame.weather === 'night' ? 22 : 28, 0, Math.PI * 2);
+      ctx.fillStyle = activeGame.weather === 'night' ? '#fef08a' : '#fde047';
+      ctx.fill();
+
+      // Night stars
+      if (activeGame.weather === 'night') {
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        engine.weatherDrops.forEach(d => {
+          ctx.beginPath();
+          ctx.arc(d.x, d.y % engine.surfaceY, d.r * 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Water gradient
+      const waterGrad = ctx.createLinearGradient(0, engine.surfaceY, 0, engine.h);
+      waterGrad.addColorStop(0, activeGame.waterTop);
+      waterGrad.addColorStop(1, activeGame.waterBot);
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(0, engine.surfaceY, engine.w, engine.h - engine.surfaceY);
+
+      // Surface wave line
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, engine.surfaceY);
+      for (let x = 0; x <= engine.w; x += 24) {
+        ctx.lineTo(x, engine.surfaceY + Math.sin(x * 0.03 + performance.now() * 0.004) * 3);
+      }
+      ctx.stroke();
+
+      // Bubbles
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      engine.bubbles.forEach(b => {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Boat & Angler
+      drawBoat(engine.boatX, engine.surfaceY);
+
+      // Fishing Line & Hook
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(engine.boatX + 18, engine.surfaceY - 38);
+      ctx.lineTo(engine.hook.x, engine.hook.y);
+      ctx.stroke();
+
+      // Hook graphic
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(engine.hook.x, engine.hook.y, 6, 0, Math.PI);
+      ctx.stroke();
+
+      // Fishes
+      engine.fishes.forEach(drawFish);
+      if (engine.hook.caught) drawFish(engine.hook.caught);
+
+      // Rain / Snow overlay
+      if (activeGame.weather === 'rain') {
+        ctx.strokeStyle = 'rgba(186,230,253,0.45)';
+        ctx.lineWidth = 1.5;
+        engine.weatherDrops.forEach(d => {
+          ctx.beginPath();
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(d.x - 4, d.y + 12);
+          ctx.stroke();
+        });
+      } else if (activeGame.weather === 'snow') {
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        engine.weatherDrops.forEach(d => {
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Splash Particles
+      engine.particles.forEach(p => {
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      // Floating Score Popups
+      ctx.font = '900 18px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      engine.popups.forEach(p => {
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = '#000';
+        ctx.fillText(p.text, p.x + 1, p.y + 1);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, p.x, p.y);
+      });
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
+
+    function drawBoat(x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+      // Hull
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath();
+      ctx.moveTo(-42, -8);
+      ctx.lineTo(42, -8);
+      ctx.lineTo(30, 10);
+      ctx.lineTo(-30, 10);
+      ctx.closePath();
+      ctx.fill();
+      // Angler silhouette
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-10, -32, 16, 24);
+      ctx.beginPath();
+      ctx.arc(-2, -40, 8, 0, Math.PI * 2);
+      ctx.fill();
+      // Rod
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(4, -22);
+      ctx.lineTo(18, -38);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawFish(f) {
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      if (f.dir === -1) ctx.scale(-1, 1);
+
+      // Glow for boss
+      if (f.isBoss) {
+        ctx.shadowColor = '#ef4444';
+        ctx.shadowBlur = 14;
+      }
+
+      // Tail
+      ctx.fillStyle = f.color;
+      ctx.beginPath();
+      ctx.moveTo(-f.size * 0.8, 0);
+      ctx.lineTo(-f.size * 1.4, -f.size * 0.55);
+      ctx.lineTo(-f.size * 1.4, f.size * 0.55);
+      ctx.closePath();
+      ctx.fill();
+
+      // Body
+      ctx.beginPath();
+      ctx.ellipse(0, 0, f.size, f.size * 0.58, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eye
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(f.size * 0.45, -f.size * 0.14, f.size * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#020617';
+      ctx.beginPath();
+      ctx.arc(f.size * 0.5, -f.size * 0.14, f.size * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Boss Crown
+      if (f.isBoss) {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(-6, -f.size * 0.58);
+        ctx.lineTo(-2, -f.size * 0.95);
+        ctx.lineTo(2, -f.size * 0.68);
+        ctx.lineTo(6, -f.size * 0.95);
+        ctx.lineTo(9, -f.size * 0.58);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function endGame() {
+      clearInterval(timerInterval);
+      cancelAnimationFrame(animId);
+      if (!activeGame) return;
+
+      const coinsEarned = Math.max(5, Math.floor(engine.score / 15));
+      state.coins += coinsEarned;
+
+      const prevBest = state.highScores[activeGame.id] || 0;
+      const isNewRecord = engine.score > prevBest;
+      if (isNewRecord) {
+        state.highScores[activeGame.id] = engine.score;
+      }
+
+      saveState();
+      updateStatsUI();
+      renderGamesGrid();
+
+      document.getElementById('goScore').textContent = engine.score.toLocaleString();
+      document.getElementById('goCoins').textContent = `+${coinsEarned}`;
+      document.getElementById('goNewRecord').classList.toggle('hidden', !isNewRecord);
+      document.getElementById('gameOverOverlay').classList.remove('hidden');
+    }
+
+    function exitGame() {
+      clearInterval(timerInterval);
+      cancelAnimationFrame(animId);
+      activeGame = null;
+      document.getElementById('gameModal').classList.add('hidden');
+      document.getElementById('gameModal').classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 5. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    window.addEventListener('resize', () => {
+      if (activeGame) resizeCanvas();
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      castLine(e.clientX - rect.left);
+    });
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      castLine(e.touches[0].clientX - rect.left);
+    }, { passive: false });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && activeGame && engine.timeLeft > 0) {
+        e.preventDefault();
+        castLine(engine.boatX + (Math.random() - 0.5) * (engine.w * 0.6));
+      }
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim();
+      if (currentView === 'leaderboard') selectView('all');
+      else renderGamesGrid();
+    });
+
+    document.getElementById('themeSelector').addEventListener('change', (e) => applyTheme(e.target.value));
+    document.getElementById('mobileMenuBtn').addEventListener('click', openMobileSidebar);
+    document.getElementById('sidebarOverlay').addEventListener('click', closeMobileSidebar);
+    document.getElementById('randomGameBtn').addEventListener('click', () => {
+      const g = GAMES[Math.floor(Math.random() * GAMES.length)];
+      launchGame(g.id);
+    });
+
+    // Shop modal
+    document.getElementById('shopBtn').addEventListener('click', () => {
+      renderShop();
+      document.getElementById('shopModal').classList.remove('hidden');
+      document.getElementById('shopModal').classList.add('flex');
+    });
+    document.getElementById('closeShopBtn').addEventListener('click', () => {
+      document.getElementById('shopModal').classList.add('hidden');
+      document.getElementById('shopModal').classList.remove('flex');
+    });
+
+    // Game controls
+    document.getElementById('exitGameBtn').addEventListener('click', exitGame);
+    document.getElementById('goBackBtn').addEventListener('click', exitGame);
+    document.getElementById('goReplayBtn').addEventListener('click', () => {
+      if (activeGame) launchGame(activeGame.id);
+    });
+
+    // Boot
+    loadState();
+    renderCategoryNav();
+    updateStatsUI();
+    renderGamesGrid();
+  </script>
+</body>
+</html>
